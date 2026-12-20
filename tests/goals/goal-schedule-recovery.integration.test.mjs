@@ -119,6 +119,27 @@ async function fixture(t, hooks = {}) {
   };
 }
 
+test('retargeting a schedule rejects invalid destinations without losing the previous plan', async (t) => {
+  const f = await fixture(t);
+  const goal = (await f.create()).output;
+  const [plan] = (await f.schedules(goal.goalId)).items;
+  const move = (version, target) =>
+    f.scheduler.update(context, plan.scheduleId, version, { target });
+
+  const main = { type: 'main_session', id: goal.homeConversationId };
+  const moved = await move(plan.version, main);
+  assert.deepEqual(moved.target, main);
+
+  // Passing the Goal ID instead of its session ID would cancel the plan on the next fire.
+  const wrongTarget = { type: 'goal_session', id: goal.goalId };
+  await assert.rejects(move(plan.version, wrongTarget), { code: 'conflict' });
+  await assert.rejects(move(moved.version, wrongTarget), { code: 'invalid_request' });
+  assert.deepEqual(await f.scheduler.get(context, plan.scheduleId), moved);
+
+  const corrected = await move(moved.version, { type: 'goal_session', id: goal.goalSessionId });
+  assert.deepEqual(corrected.target, plan.target);
+});
+
 test('restart and ordinary edits neither resurrect deleted plans nor overwrite user instructions', async (t) => {
   const f = await fixture(t);
   const goal = (await f.create()).output;
