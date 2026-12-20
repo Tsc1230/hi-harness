@@ -9,10 +9,29 @@ export const inaccessibleResource = Symbol('inaccessible Feishu resource');
 
 const numbers = z.record(z.string(), z.number().finite());
 const labels = z.record(z.string(), z.string());
+// A missing root cursor starts the scan. A null cursor leaves only the
+// current page's threads to drain, even when that spans several polls.
+const scan = z.object({
+  until: z.number(),
+  rootCursor: z.string().nullable().optional(),
+  threads: z.array(z.string()),
+  replyCursor: z.string().optional(),
+  retryCursor: z.literal(true).optional(),
+});
 const checkpointSchema = z.object({
   owner: z.string(),
   connectedAt: z.number().finite(),
   chats: numbers,
+  history: z
+    .record(
+      z.string(),
+      z.object({
+        live: scan.optional(),
+        discovery: scan.extend({ before: z.number() }).optional(),
+        repliesThrough: z.number(),
+      }),
+    )
+    .default({}),
   people: labels.default({}),
   groups: labels.default({}),
   seen: z.record(z.string(), numbers).optional(),
