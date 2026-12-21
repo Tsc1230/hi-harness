@@ -227,7 +227,7 @@ export async function openImBatches(
     },
     // Slow Feishu requests must not delay another chat's fixed delivery deadline.
     // All checkpoint mutation stays in this run and uses one serial execution path.
-    async read(args: string[], individualResource = false) {
+    async read(args: string[], resource?: 'chat' | 'thread' | 'message') {
       run.signal.throwIfAborted();
       run.progress('im.read');
       const response = run.request('cli', args).then(
@@ -256,12 +256,13 @@ export async function openImBatches(
       // An upstream outage must not hold another chat's accepted buffer until the
       // next poll. Abort, authorization, checkpoint and publication errors exit immediately.
       const error = result.error;
-      if (
-        individualResource &&
-        error instanceof ChannelError &&
-        (error.code === 'not_found' || error.code === 'insufficient_scope')
-      )
-        return inaccessibleResource;
+      if (resource && error instanceof ChannelError) {
+        // Finish a deleted thread as an empty last page so its saved cursor and queue advance.
+        if (resource === 'thread' && error.code === 'not_found')
+          return { data: { items: [], has_more: false } };
+        if (error.code === 'not_found' || error.code === 'insufficient_scope')
+          return inaccessibleResource;
+      }
       if (!run.signal.aborted && error instanceof ChannelError && error.code === 'unavailable')
         await finish();
       throw error;

@@ -125,6 +125,39 @@ test('a large live window resumes its reply pages before continuing to the next 
   assert.deepEqual(roots[1], { ...roots[0], page_token: 'next' });
 });
 
+test('a deleted thread on the final root page does not block later messages after restart', async (t) => {
+  let deleted = false;
+  const { poll, delivered } = collector(t, [group], (params) => {
+    if (params.container_id_type === 'thread') {
+      if (deleted) throw new ChannelError('not_found');
+      deleted = true;
+      return page([message('reply', 104_000)], 'more');
+    }
+    if (!params.start_time) return page([]);
+    return deleted ? page([message('later', 119_500)]) : page([message('root', 102_000, 'topic')]);
+  });
+  await poll(110_000);
+  await poll(120_000);
+  assert.deepEqual(delivered, ['root', 'reply', 'later']);
+  await poll(130_000);
+  assert.deepEqual(delivered, ['root', 'reply', 'later']);
+});
+
+test('a restricted thread resumes when access returns', async (t) => {
+  let restricted = true;
+  const { poll, delivered } = collector(t, [group], (params) => {
+    if (params.container_id_type === 'thread') {
+      if (restricted) throw new ChannelError('insufficient_scope');
+      return page([message('reply', 104_000)]);
+    }
+    return restricted && params.start_time ? page([message('root', 102_000, 'topic')]) : page([]);
+  });
+  await poll(110_000);
+  restricted = false;
+  await poll(120_000);
+  assert.deepEqual(delivered, ['root', 'reply']);
+});
+
 test('a persistently rejected page token can be replaced without advancing the live window', async (t) => {
   const requests = [];
   const { poll, delivered } = collector(t, [group], (params) => {

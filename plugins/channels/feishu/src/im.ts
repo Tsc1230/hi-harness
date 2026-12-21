@@ -282,7 +282,7 @@ export async function collectIm(
         };
         let response;
         try {
-          response = await read(historyArgs(params), true);
+          response = await read(historyArgs(params), kind);
         } catch (error) {
           // The CLI reports invalid page tokens and transient failures alike.
           // Retry once, then restart just this container at the same bounds.
@@ -379,7 +379,7 @@ export async function collectIm(
                 '--params',
                 JSON.stringify({ with_sender_name: true }),
               ],
-              true,
+              'message',
             );
             if (response === inaccessibleResource) continue;
             for (const parent of detailPage.parse(response).data.items)
