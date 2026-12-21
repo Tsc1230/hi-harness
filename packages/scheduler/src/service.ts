@@ -346,6 +346,8 @@ export function createSchedulerService(deps: {
       if (patch.target === null) {
         const row = await deps.storage.transaction(context, editable);
         originalTarget = await sourceTarget(context, row.value.source);
+        if (originalTarget.type === 'goal_session')
+          await deps.validateTarget?.(context, originalTarget);
       } else if (patch.target && patch.target.type !== 'decision' && deps.validateTarget) {
         await deps.storage.transaction(context, editable);
         await deps.validateTarget(context, patch.target);

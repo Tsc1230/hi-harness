@@ -10,7 +10,7 @@ For example, in **Friday release**, ask: “This Friday at 4 pm London time, rev
 
 Open the goal details and choose **View rules, tasks, and schedules**. The list shows active one-time schedules first, then recurring schedules, then paused schedules. Each group shows the most recently created schedule first. Expand **History** to see completed and canceled schedules in the same order. Open an entry to check its frequency, next run, timezone, and delivery destination.
 
-If you ask to move a check-in to a conversation the assistant cannot find or access, the schedule keeps its current destination. Specify Main or an available goal and try again.
+If you try to move a check-in to a completed or canceled goal, or to a conversation the assistant cannot find or access, the schedule keeps its current destination. You can move a check-in to a paused goal. Delivery waits until the goal resumes.
 
 The built-in **Goal check-in** runs at 11:30 and 19:30 each day in the schedule’s time zone. Existing check-ins on the original five-times-a-day schedule adopt these times on upgrade. Custom times and instructions are preserved.
 
